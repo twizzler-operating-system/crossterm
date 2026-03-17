@@ -21,7 +21,7 @@ path = "src/lib.rs"
 all-features = true
 
 [features]
-default = ["bracketed-paste", "derive-more", "events", "windows"]
+default = ["bracketed-paste", "derive-more", "events", "libc"]
 
 #! ### Default features
 ## Enables triggering [`Event::Paste`](event::Event::Paste) when pasting text into the terminal.
@@ -75,8 +75,14 @@ filedescriptor = { version = "0.8", optional = true }
 libc = { version = "0.2", default-features = false, optional = true }
 mio = { version = "1.0", features = ["os-poll"], optional = true }
 rustix = { version = "1", default-features = false, features = ["std", "stdio", "termios"] }
-signal-hook = { version = "0.3.17", optional = true }
-signal-hook-mio = { version = "0.2.4", features = ["support-v1_0"], optional = true }
+signal-hook = { version = "=0.3.17", optional = true }
+signal-hook-mio = { version = "=0.2.4", features = ["support-v1_0"], optional = true }
+
+[target.'cfg(target_os = "twizzler")'.dependencies]
+libc = { version = "0.2", default-features = false }
+mio = { version = "=1.0.4", features = ["os-poll"] }
+signal-hook = { version = "=0.3.17", optional = true }
+signal-hook-mio = { version = "=0.2.4", features = ["support-v1_0"], optional = true }
 
 [dev-dependencies]
 async-std = "1.13"

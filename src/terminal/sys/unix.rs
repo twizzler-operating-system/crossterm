@@ -22,7 +22,7 @@ use std::{fs::File, io, process};
 #[cfg(feature = "libc")]
 use std::{
     mem,
-    os::unix::io::{IntoRawFd, RawFd},
+    os::fd::{IntoRawFd, RawFd},
 };
 
 // Some(Termios) -> we're in the raw mode and this is the previous mode

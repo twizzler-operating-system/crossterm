@@ -1,13 +1,15 @@
 //! # Event
 //!
-//! The `event` module provides the functionality to read keyboard, mouse and terminal resize events.
+//! The `event` module provides the functionality to read keyboard, mouse and terminal resize
+//! events.
 //!
 //! * The [`read`](fn.read.html) function returns an [`Event`](enum.Event.html) immediately
 //! (if available) or blocks until an [`Event`](enum.Event.html) is available.
 //!
-//! * The [`poll`](fn.poll.html) function allows you to check if there is or isn't an [`Event`](enum.Event.html) available
-//! within the given period of time. In other words - if subsequent call to the [`read`](fn.read.html)
-//! function will block or not.
+//! * The [`poll`](fn.poll.html) function allows you to check if there is or isn't an
+//!   [`Event`](enum.Event.html) available
+//! within the given period of time. In other words - if subsequent call to the
+//! [`read`](fn.read.html) function will block or not.
 //!
 //! It's **not allowed** to call these functions from different threads or combine them with the
 //! [`EventStream`](struct.EventStream.html). You're allowed to either:
@@ -15,13 +17,15 @@
 //! * use the [`read`](fn.read.html) & [`poll`](fn.poll.html) functions on any, but same, thread
 //! * or the [`EventStream`](struct.EventStream.html).
 //!
-//! **Make sure to enable [raw mode](../terminal/index.html#raw-mode) in order for keyboard events to work properly**
+//! **Make sure to enable [raw mode](../terminal/index.html#raw-mode) in order for keyboard events
+//! to work properly**
 //!
 //! ## Mouse and Focus Events
 //!
 //! Mouse and focus events are not enabled by default. You have to enable them with the
-//! [`EnableMouseCapture`](struct.EnableMouseCapture.html) / [`EnableFocusChange`](struct.EnableFocusChange.html) command.
-//! See [Command API](../index.html#command-api) for more information.
+//! [`EnableMouseCapture`](struct.EnableMouseCapture.html) /
+//! [`EnableFocusChange`](struct.EnableFocusChange.html) command. See [Command
+//! API](../index.html#command-api) for more information.
 //!
 //! ## Examples
 //!
@@ -31,18 +35,18 @@
 //! #![cfg(feature = "bracketed-paste")]
 //! use crossterm::{
 //!     event::{
-//!         read, DisableBracketedPaste, DisableFocusChange, DisableMouseCapture, EnableBracketedPaste,
-//!         EnableFocusChange, EnableMouseCapture, Event,
+//!         read, DisableBracketedPaste, DisableFocusChange, DisableMouseCapture,
+//!         EnableBracketedPaste, EnableFocusChange, EnableMouseCapture, Event,
 //!     },
 //!     execute,
 //! };
 //!
 //! fn print_events() -> std::io::Result<()> {
 //!     execute!(
-//!          std::io::stdout(),
-//!          EnableBracketedPaste,
-//!          EnableFocusChange,
-//!          EnableMouseCapture
+//!         std::io::stdout(),
+//!         EnableBracketedPaste,
+//!         EnableFocusChange,
+//!         EnableMouseCapture
 //!     )?;
 //!     loop {
 //!         // `read()` blocks until an `Event` is available
@@ -70,7 +74,7 @@
 //!
 //! ```no_run
 //! #![cfg(feature = "bracketed-paste")]
-//! use std::{time::Duration, io};
+//! use std::{io, time::Duration};
 //!
 //! use crossterm::{
 //!     event::{
@@ -82,10 +86,10 @@
 //!
 //! fn print_events() -> io::Result<()> {
 //!     execute!(
-//!          std::io::stdout(),
-//!          EnableBracketedPaste,
-//!          EnableFocusChange,
-//!          EnableMouseCapture
+//!         std::io::stdout(),
+//!         EnableBracketedPaste,
+//!         EnableFocusChange,
+//!         EnableMouseCapture
 //!     )?;
 //!     loop {
 //!         // `poll()` waits for an `Event` for a given time period
@@ -127,6 +131,13 @@ pub(crate) mod stream;
 pub(crate) mod sys;
 pub(crate) mod timeout;
 
+use std::{
+    fmt::{self, Display},
+    hash::{Hash, Hasher},
+    time::Duration,
+};
+
+use bitflags::bitflags;
 #[cfg(feature = "derive-more")]
 use derive_more::derive::IsVariant;
 #[cfg(feature = "event-stream")]
@@ -137,15 +148,11 @@ use crate::{
     event::{filter::EventFilter, internal::InternalEvent},
     Command,
 };
-use std::fmt::{self, Display};
-use std::time::Duration;
-
-use bitflags::bitflags;
-use std::hash::{Hash, Hasher};
 
 /// Checks if there is an [`Event`](enum.Event.html) available.
 ///
-/// Returns `Ok(true)` if an [`Event`](enum.Event.html) is available otherwise it returns `Ok(false)`.
+/// Returns `Ok(true)` if an [`Event`](enum.Event.html) is available otherwise it returns
+/// `Ok(false)`.
 ///
 /// `Ok(true)` guarantees that subsequent call to the [`read`](fn.read.html) function
 /// won't block.
@@ -159,8 +166,9 @@ use std::hash::{Hash, Hasher};
 /// Return immediately:
 ///
 /// ```no_run
-/// use std::{time::Duration, io};
-/// use crossterm::{event::poll};
+/// use std::{io, time::Duration};
+///
+/// use crossterm::event::poll;
 ///
 /// fn is_event_available() -> io::Result<bool> {
 ///     // Zero duration says that the `poll` function must return immediately
@@ -172,7 +180,7 @@ use std::hash::{Hash, Hasher};
 /// Wait up to 100ms:
 ///
 /// ```no_run
-/// use std::{time::Duration, io};
+/// use std::{io, time::Duration};
 ///
 /// use crossterm::event::poll;
 ///
@@ -196,8 +204,9 @@ pub fn poll(timeout: Duration) -> std::io::Result<bool> {
 /// Blocking read:
 ///
 /// ```no_run
-/// use crossterm::event::read;
 /// use std::io;
+///
+/// use crossterm::event::read;
 ///
 /// fn print_events() -> io::Result<bool> {
 ///     loop {
@@ -210,10 +219,9 @@ pub fn poll(timeout: Duration) -> std::io::Result<bool> {
 /// Non-blocking read:
 ///
 /// ```no_run
-/// use std::time::Duration;
-/// use std::io;
+/// use std::{io, time::Duration};
 ///
-/// use crossterm::event::{read, poll};
+/// use crossterm::event::{poll, read};
 ///
 /// fn print_events() -> io::Result<bool> {
 ///     loop {
@@ -230,7 +238,7 @@ pub fn poll(timeout: Duration) -> std::io::Result<bool> {
 pub fn read() -> std::io::Result<Event> {
     match internal::read(&EventFilter)? {
         InternalEvent::Event(event) => Ok(event),
-        #[cfg(unix)]
+        #[cfg(any(unix, target_os = "twizzler"))]
         _ => unreachable!(),
     }
 }
@@ -242,8 +250,9 @@ pub fn read() -> std::io::Result<Event> {
 /// # Examples
 ///
 /// ```no_run
-/// use crossterm::event::{try_read, poll};
 /// use std::{io, time::Duration};
+///
+/// use crossterm::event::{poll, try_read};
 ///
 /// fn print_all_events() -> io::Result<bool> {
 ///     loop {
@@ -260,7 +269,7 @@ pub fn try_read() -> Option<Event> {
     match internal::try_read(&EventFilter) {
         Some(InternalEvent::Event(event)) => Some(event),
         None => None,
-        #[cfg(unix)]
+        #[cfg(any(unix, target_os = "twizzler"))]
         _ => unreachable!(),
     }
 }
@@ -442,21 +451,20 @@ impl Command for DisableBracketedPaste {
 ///
 /// Example usage:
 /// ```no_run
-/// use std::io::{Write, stdout};
-/// use crossterm::execute;
-/// use crossterm::event::{
-///     KeyboardEnhancementFlags,
-///     PushKeyboardEnhancementFlags,
-///     PopKeyboardEnhancementFlags
+/// use std::io::{stdout, Write};
+///
+/// use crossterm::{
+///     event::{
+///         KeyboardEnhancementFlags, PopKeyboardEnhancementFlags, PushKeyboardEnhancementFlags,
+///     },
+///     execute,
 /// };
 ///
 /// let mut stdout = stdout();
 ///
 /// execute!(
 ///     stdout,
-///     PushKeyboardEnhancementFlags(
-///         KeyboardEnhancementFlags::DISAMBIGUATE_ESCAPE_CODES
-///     )
+///     PushKeyboardEnhancementFlags(KeyboardEnhancementFlags::DISAMBIGUATE_ESCAPE_CODES)
 /// );
 ///
 /// // ...
@@ -605,7 +613,8 @@ impl Event {
 
     /// Returns the key event if the event is a key event, otherwise `None`.
     ///
-    /// This is a convenience method that makes apps that only care about key events easier to write.
+    /// This is a convenience method that makes apps that only care about key events easier to
+    /// write.
     ///
     /// # Examples
     ///
@@ -697,7 +706,8 @@ impl Event {
 
     /// Returns the pasted string if the event is a paste event, otherwise `None`.
     ///
-    /// This is a convenience method that makes code which only cares about paste events easier to write.
+    /// This is a convenience method that makes code which only cares about paste events easier to
+    /// write.
     ///
     /// # Examples
     ///
@@ -720,7 +730,8 @@ impl Event {
 
     /// Returns the size as a tuple if the event is a resize event, otherwise `None`.
     ///
-    /// This is a convenience method that makes code which only cares about resize events easier to write.
+    /// This is a convenience method that makes code which only cares about resize events easier to
+    /// write.
     ///
     /// # Examples
     ///
@@ -859,7 +870,7 @@ impl Display for KeyModifiers {
             first = false;
             match modifier {
                 KeyModifiers::SHIFT => f.write_str("Shift")?,
-                #[cfg(unix)]
+                #[cfg(any(unix, target_os = "twizzler"))]
                 KeyModifiers::CONTROL => f.write_str("Control")?,
                 #[cfg(windows)]
                 KeyModifiers::CONTROL => f.write_str("Ctrl")?,
@@ -926,7 +937,8 @@ pub struct KeyEvent {
     /// Kind of event.
     ///
     /// Only set if:
-    /// - Unix: [`KeyboardEnhancementFlags::REPORT_EVENT_TYPES`] has been enabled with [`PushKeyboardEnhancementFlags`].
+    /// - Unix: [`KeyboardEnhancementFlags::REPORT_EVENT_TYPES`] has been enabled with
+    ///   [`PushKeyboardEnhancementFlags`].
     /// - Windows: always
     pub kind: KeyEventKind,
     /// Keyboard state.
@@ -1404,7 +1416,8 @@ impl Display for KeyCode {
     /// displayed as "Del", and the Enter key is displayed as "Enter".
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            // On macOS, the Backspace key is called "Delete" and the Delete key is called "Fwd Del".
+            // On macOS, the Backspace key is called "Delete" and the Delete key is called "Fwd
+            // Del".
             #[cfg(target_os = "macos")]
             KeyCode::Backspace => write!(f, "Delete"),
             #[cfg(target_os = "macos")]
@@ -1453,13 +1466,16 @@ impl Display for KeyCode {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::hash_map::DefaultHasher;
-    use std::hash::{Hash, Hasher};
+    use std::{
+        collections::hash_map::DefaultHasher,
+        hash::{Hash, Hasher},
+    };
 
-    use super::*;
     use KeyCode::*;
     use MediaKeyCode::*;
     use ModifierKeyCode::*;
+
+    use super::*;
 
     #[test]
     fn test_equality() {

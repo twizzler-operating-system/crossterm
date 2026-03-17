@@ -3,8 +3,8 @@
 //! This module defines the IsTty trait and the is_tty method to
 //! return true if the item represents a terminal.
 
-#[cfg(unix)]
-use std::os::unix::io::AsRawFd;
+#[cfg(any(unix, target_os = "twizzler"))]
+use std::os::fd::AsRawFd;
 #[cfg(windows)]
 use std::os::windows::io::AsRawHandle;
 
@@ -15,6 +15,7 @@ use winapi::um::consoleapi::GetConsoleMode;
 ///
 /// ```rust
 /// use std::io::stdout;
+///
 /// use crossterm::tty::IsTty;
 ///
 /// let is_tty: bool = stdout().is_tty();
@@ -26,7 +27,7 @@ pub trait IsTty {
 
 /// On UNIX, the `isatty()` function returns true if a file
 /// descriptor is a terminal.
-#[cfg(all(unix, feature = "libc"))]
+#[cfg(all(any(unix, target_os = "twizzler"), feature = "libc"))]
 impl<S: AsRawFd> IsTty for S {
     fn is_tty(&self) -> bool {
         let fd = self.as_raw_fd();
@@ -34,7 +35,7 @@ impl<S: AsRawFd> IsTty for S {
     }
 }
 
-#[cfg(all(unix, not(feature = "libc")))]
+#[cfg(all(any(unix, target_os = "twizzler"), not(feature = "libc")))]
 impl<S: AsRawFd> IsTty for S {
     fn is_tty(&self) -> bool {
         let fd = self.as_raw_fd();

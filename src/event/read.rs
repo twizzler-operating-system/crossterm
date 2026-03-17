@@ -1,6 +1,6 @@
 use std::{collections::vec_deque::VecDeque, io, time::Duration};
 
-#[cfg(unix)]
+#[cfg(any(unix, target_os = "twizzler"))]
 use crate::event::source::unix::UnixInternalEventSource;
 #[cfg(windows)]
 use crate::event::source::windows::WindowsEventSource;
@@ -21,7 +21,7 @@ impl Default for InternalEventReader {
     fn default() -> Self {
         #[cfg(windows)]
         let source = WindowsEventSource::new();
-        #[cfg(unix)]
+        #[cfg(any(unix, target_os = "twizzler"))]
         let source = UnixInternalEventSource::new();
 
         let source = source.ok().map(|x| Box::new(x) as Box<dyn EventSource>);
@@ -147,10 +147,9 @@ impl InternalEventReader {
 
 #[cfg(test)]
 mod tests {
-    use std::io;
-    use std::{collections::VecDeque, time::Duration};
+    use std::{collections::VecDeque, io, time::Duration};
 
-    #[cfg(unix)]
+    #[cfg(any(unix, target_os = "twizzler"))]
     use super::super::filter::CursorPositionFilter;
     use super::{super::Event, EventSource, Filter, InternalEvent, InternalEventReader};
 

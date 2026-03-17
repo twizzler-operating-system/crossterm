@@ -8,9 +8,8 @@ use rustix::fd::{AsFd, AsRawFd, BorrowedFd, OwnedFd, RawFd};
 use std::{
     fs,
     marker::PhantomData,
-    os::unix::{
-        io::{IntoRawFd, RawFd},
-        prelude::AsRawFd,
+    os::fd::{
+        IntoRawFd, RawFd, AsRawFd,
     },
 };
 

@@ -4,7 +4,7 @@ use super::internal::InternalEvent;
 #[cfg(feature = "event-stream")]
 use super::sys::Waker;
 
-#[cfg(unix)]
+#[cfg(any(unix, target_os = "twizzler"))]
 pub(crate) mod unix;
 #[cfg(windows)]
 pub(crate) mod windows;
