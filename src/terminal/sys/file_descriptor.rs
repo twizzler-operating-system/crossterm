@@ -119,35 +119,56 @@ impl AsFd for FileDesc<'_> {
 }
 
 #[cfg(feature = "libc")]
-/// Creates a file descriptor pointing to the standard input or `/dev/tty`.
+/// Creates a file descriptor pointing to the standard input, `/dev/tty`, or — where there is no
+/// controlling-terminal device, as on Twizzler — whichever output descriptor is still a terminal.
 pub fn tty_fd() -> io::Result<FileDesc<'static>> {
-    let (fd, close_on_drop) = if unsafe { libc::isatty(libc::STDIN_FILENO) == 1 } {
-        (libc::STDIN_FILENO, false)
-    } else {
-        (
-            fs::OpenOptions::new()
-                .read(true)
-                .write(true)
-                .open("/dev/tty")?
-                .into_raw_fd(),
-            true,
-        )
-    };
+    if unsafe { libc::isatty(libc::STDIN_FILENO) == 1 } {
+        return Ok(FileDesc::new(libc::STDIN_FILENO, false));
+    }
 
-    Ok(FileDesc::new(fd, close_on_drop))
+    if let Ok(file) = fs::OpenOptions::new().read(true).write(true).open("/dev/tty") {
+        return Ok(FileDesc::new(file.into_raw_fd(), true));
+    }
+
+    // Stdin was redirected and there is no `/dev/tty` to fall back on. An output descriptor still
+    // pointing at the terminal is enough to drive termios and to read the terminal's replies, so
+    // use it rather than failing raw mode and event reading outright.
+    for fd in [libc::STDOUT_FILENO, libc::STDERR_FILENO] {
+        if unsafe { libc::isatty(fd) == 1 } {
+            return Ok(FileDesc::new(fd, false));
+        }
+    }
+
+    Err(io::Error::new(
+        io::ErrorKind::NotFound,
+        "no terminal descriptor available",
+    ))
 }
 
 #[cfg(not(feature = "libc"))]
-/// Creates a file descriptor pointing to the standard input or `/dev/tty`.
+/// Creates a file descriptor pointing to the standard input, `/dev/tty`, or — where there is no
+/// controlling-terminal device, as on Twizzler — whichever output descriptor is still a terminal.
 pub fn tty_fd() -> io::Result<FileDesc<'static>> {
     use std::fs::File;
 
     let stdin = rustix::stdio::stdin();
-    let fd = if rustix::termios::isatty(stdin) {
-        FileDesc::Borrowed(stdin)
-    } else {
-        let dev_tty = File::options().read(true).write(true).open("/dev/tty")?;
-        FileDesc::Owned(dev_tty.into())
-    };
-    Ok(fd)
+    if rustix::termios::isatty(stdin) {
+        return Ok(FileDesc::Borrowed(stdin));
+    }
+
+    if let Ok(dev_tty) = File::options().read(true).write(true).open("/dev/tty") {
+        return Ok(FileDesc::Owned(dev_tty.into()));
+    }
+
+    // See the `libc` variant above: an output descriptor still on the terminal beats failing.
+    for fd in [rustix::stdio::stdout(), rustix::stdio::stderr()] {
+        if rustix::termios::isatty(fd) {
+            return Ok(FileDesc::Borrowed(fd));
+        }
+    }
+
+    Err(io::Error::new(
+        io::ErrorKind::NotFound,
+        "no terminal descriptor available",
+    ))
 }

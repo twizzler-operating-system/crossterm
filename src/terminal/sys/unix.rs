@@ -56,6 +56,22 @@ impl From<Winsize> for WindowSize {
     }
 }
 
+/// Opens the controlling-terminal device.
+#[cfg(not(target_os = "twizzler"))]
+fn open_dev_tty() -> io::Result<File> {
+    File::open("/dev/tty")
+}
+
+/// Twizzler has no `/dev` namespace, so this open can never succeed — and every attempt costs a
+/// round trip to the naming service, on paths like `size()` that callers run per frame.
+#[cfg(target_os = "twizzler")]
+fn open_dev_tty() -> io::Result<File> {
+    Err(io::Error::new(
+        io::ErrorKind::NotFound,
+        "no controlling-terminal device on this platform",
+    ))
+}
+
 #[allow(clippy::useless_conversion)]
 #[cfg(feature = "libc")]
 pub(crate) fn window_size() -> io::Result<WindowSize> {
@@ -67,7 +83,7 @@ pub(crate) fn window_size() -> io::Result<WindowSize> {
         ws_ypixel: 0,
     };
 
-    let file = File::open("/dev/tty").map(|file| FileDesc::new(file.into_raw_fd(), true));
+    let file = open_dev_tty().map(|file| FileDesc::new(file.into_raw_fd(), true));
     let fd = if let Ok(file) = &file {
         file.raw_fd()
     } else {
@@ -230,7 +246,7 @@ fn query_keyboard_enhancement_flags_raw() -> io::Result<Option<KeyboardEnhanceme
     // ESC [ c          Query primary device attributes.
     const QUERY: &[u8] = b"\x1B[?u\x1B[c";
 
-    let result = File::open("/dev/tty").and_then(|mut file| {
+    let result = open_dev_tty().and_then(|mut file| {
         file.write_all(QUERY)?;
         file.flush()
     });
